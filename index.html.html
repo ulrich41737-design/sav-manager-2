@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAV Manager</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f4f4f4;color:#111;min-height:100vh}
+#app{display:flex;min-height:100vh}
+#sidebar{width:210px;background:#fff;border-right:1px solid #e0e0e0;padding:1rem 0;flex-shrink:0;position:relative;min-height:100vh}
+#sidebar h1{font-size:15px;font-weight:700;padding:0 1rem 1rem;border-bottom:1px solid #e0e0e0;margin-bottom:0.5rem;color:#111}
+.nav-item{display:flex;align-items:center;gap:8px;padding:9px 1rem;font-size:13px;cursor:pointer;color:#555;transition:background 0.15s}
+.nav-item:hover{background:#f0f0f0;color:#111}
+.nav-item.active{background:#f0f0f0;color:#111;font-weight:600;border-left:3px solid #378ADD}
+#main{flex:1;padding:1.5rem;overflow-y:auto}
+.page{display:none}.page.active{display:block}
+.page-title{font-size:20px;font-weight:700;margin-bottom:1.5rem;color:#111}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:1.5rem}
+.stat-card{background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:1rem}
+.stat-label{font-size:12px;color:#777;margin-bottom:6px}
+.stat-value{font-size:26px;font-weight:700}
+.stat-value.blue{color:#378ADD}.stat-value.amber{color:#BA7517}.stat-value.green{color:#3B6D11}.stat-value.red{color:#E24B4A}
+.card{background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:1rem 1.25rem;margin-bottom:1rem}
+.card-header{font-size:14px;font-weight:700;margin-bottom:1rem;padding-bottom:0.75rem;border-bottom:1px solid #e0e0e0;display:flex;justify-content:space-between;align-items:center}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group label{font-size:12px;color:#555;font-weight:600}
+.form-group input,.form-group select,.form-group textarea{font-size:13px;padding:8px 10px;border:1px solid #ccc;border-radius:6px;background:#fff;color:#111;width:100%;outline:none}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:#378ADD;box-shadow:0 0 0 2px rgba(55,138,221,0.15)}
+.form-group textarea{height:80px;resize:vertical}
+.btn{padding:8px 16px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid #ccc;background:#fff;color:#111;transition:background 0.15s}
+.btn:hover{background:#f0f0f0}
+.btn-primary{background:#378ADD;color:#fff;border-color:#185FA5}.btn-primary:hover{background:#185FA5}
+.btn-print-in{background:#E1F5EE;color:#0F6E56;border-color:#5DCAA5}.btn-print-in:hover{background:#9FE1CB}
+.btn-print-out{background:#FAEEDA;color:#854F0B;border-color:#EF9F27}.btn-print-out:hover{background:#FAC775}
+.btn-sm{padding:5px 10px;font-size:12px}
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700}
+.badge-wait{background:#FAEEDA;color:#854F0B}
+.badge-diag{background:#E6F1FB;color:#185FA5}
+.badge-repair{background:#E1F5EE;color:#0F6E56}
+.badge-done{background:#EAF3DE;color:#3B6D11}
+.badge-returned{background:#f0f0f0;color:#444}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:9px 12px;font-size:12px;font-weight:700;color:#555;border-bottom:1px solid #e0e0e0;background:#fafafa}
+td{padding:10px 12px;border-bottom:1px solid #f0f0f0}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafafa}
+.search-row{display:flex;gap:8px;margin-bottom:1rem;align-items:center}
+.search-row input,.search-row select{font-size:13px;padding:8px 10px;border:1px solid #ccc;border-radius:6px;background:#fff;color:#111}
+.search-row input{flex:1}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
+.detail-field{display:flex;flex-direction:column;gap:2px}
+.detail-field .fl{font-size:11px;color:#777;font-weight:600;text-transform:uppercase;letter-spacing:0.5px}
+.detail-field .fv{font-size:13px}
+.history-item{padding:8px 0;border-bottom:1px solid #f0f0f0;font-size:13px}
+.history-item:last-child{border-bottom:none}
+.history-date{font-size:11px;color:#777;margin-bottom:2px;font-weight:600}
+.tab-bar{display:flex;gap:0;margin-bottom:1.5rem;border-bottom:2px solid #e0e0e0}
+.tab{padding:9px 16px;font-size:13px;cursor:pointer;color:#777;border-bottom:2px solid transparent;margin-bottom:-2px;font-weight:600}
+.tab.active{color:#378ADD;border-bottom-color:#378ADD}
+.tab:hover{color:#111}
+#login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:#f4f4f4}
+.login-card{background:#fff;border:1px solid #e0e0e0;border-radius:10px;padding:2rem;width:340px;box-shadow:0 2px 8px rgba(0,0,0,0.08)}
+.login-title{font-size:20px;font-weight:700;margin-bottom:0.5rem;text-align:center}
+.login-sub{font-size:13px;color:#777;text-align:center;margin-bottom:1.5rem}
+.recent-item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f0f0f0;font-size:13px}
+.recent-item:last-child{border-bottom:none}
+.action-link{font-size:12px;color:#378ADD;cursor:pointer;font-weight:600}
+.action-link:hover{text-decoration:underline}
+.notif{font-size:12px;background:#E6F1FB;color:#185FA5;padding:8px 12px;border-radius:6px;margin-bottom:1rem;border:1px solid #B5D4F4}
+.print-btns{display:flex;gap:8px;flex-wrap:wrap}
+.logout-wrap{position:absolute;bottom:1rem;left:0;right:0;padding:0 1rem}
+
+/* OVERLAY IMPRESSION */
+#print-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:1000;background:rgba(0,0,0,0.55);align-items:flex-start;justify-content:center;padding:2rem;overflow-y:auto}
+#print-overlay.open{display:flex}
+#print-modal{background:#fff;color:#111;border-radius:10px;width:100%;max-width:640px;font-family:Arial,sans-serif;font-size:13px;box-shadow:0 8px 32px rgba(0,0,0,0.18)}
+.pm-header{padding:1.5rem 1.5rem 1rem;border-bottom:2px solid #111}
+.pm-logo{font-size:20px;font-weight:700;letter-spacing:-0.5px}
+.pm-type{font-size:11px;text-transform:uppercase;letter-spacing:2px;color:#555;margin-top:2px}
+.pm-body{padding:1rem 1.5rem}
+.pm-section{margin-bottom:1.2rem}
+.pm-section-title{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:#555;border-bottom:1px solid #ddd;padding-bottom:4px;margin-bottom:10px;font-weight:700}
+.pm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px}
+.pm-field{display:flex;flex-direction:column}
+.pm-label{font-size:10px;color:#777;font-weight:700;text-transform:uppercase;letter-spacing:0.5px}
+.pm-value{font-size:13px;font-weight:600;margin-top:1px}
+.pm-sig{border-top:1px solid #111;width:180px;padding-top:6px;font-size:10px;color:#555;text-align:center;margin-top:2.5rem}
+.pm-actions{display:flex;gap:8px;padding:0.75rem 1.5rem 1rem;border-top:1px solid #e0e0e0}
+.pm-btn{padding:8px 18px;font-size:13px;font-weight:700;cursor:pointer;border-radius:6px;border:1px solid #ccc;background:#fff;color:#111}
+.pm-btn:hover{background:#f0f0f0}
+.pm-btn-primary{background:#111;color:#fff;border-color:#111}
+.pm-btn-primary:hover{background:#333}
+.pm-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+.pm-table th{background:#f5f5f5;padding:7px 10px;text-align:left;font-weight:700;border:1px solid #ddd}
+.pm-table td{padding:7px 10px;border:1px solid #ddd}
+
+@media (max-width:700px){
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .form-row{grid-template-columns:1fr}
+  .detail-grid{grid-template-columns:1fr}
+  #sidebar{width:180px}
+}
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-title">SAV Manager</div>
+    <div class="login-sub">Connexion administrateur</div>
+    <div class="form-group" style="margin-bottom:12px">
+      <label>Identifiant</label>
+      <input type="text" id="login-user" value="admin" placeholder="admin">
+    </div>
+    <div class="form-group" style="margin-bottom:16px">
+      <label>Mot de passe</label>
+      <input type="password" id="login-pass" value="1234" placeholder="••••">
+    </div>
+    <div id="login-err" style="font-size:12px;color:#E24B4A;margin-bottom:8px;display:none">Identifiants incorrects</div>
+    <button class="btn btn-primary" style="width:100%;padding:10px" onclick="doLogin()">Se connecter</button>
+    <div style="font-size:11px;color:#888;text-align:center;margin-top:14px">Démo : admin / 1234</div>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+  <div id="sidebar">
+    <h1>&#9881; SAV Manager</h1>
+    <div class="nav-item active" onclick="nav('dashboard')" id="nav-dashboard">&#9632; Tableau de bord</div>
+    <div class="nav-item" onclick="nav('new')" id="nav-new">&#43; Nouveau SAV</div>
+    <div class="nav-item" onclick="nav('list')" id="nav-list">&#8801; Liste des SAV</div>
+    <div class="logout-wrap">
+      <button class="btn btn-sm" style="width:100%" onclick="logout()">Déconnexion</button>
+    </div>
+  </div>
+
+  <div id="main">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-title">Tableau de bord</div>
+      <div class="stats-grid" id="stats-grid"></div>
+      <div class="card">
+        <div class="card-header">SAV récents</div>
+        <div id="recent-list"></div>
+      </div>
+    </div>
+
+    <!-- NOUVEAU SAV -->
+    <div class="page" id="page-new">
+      <div class="page-title">Nouveau SAV</div>
+      <div id="new-notif" class="notif" style="display:none"></div>
+      <div class="card">
+        <div class="card-header">Informations client</div>
+        <div class="form-row">
+          <div class="form-group"><label>Nom du client *</label><input id="f-nom" placeholder="Jean Dupont"></div>
+          <div class="form-group"><label>Téléphone</label><input id="f-tel" placeholder="06 00 00 00 00"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Email</label><input id="f-email" placeholder="client@email.com"></div>
+          <div class="form-group"><label>Date d'entrée *</label><input type="date" id="f-date"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">Produit</div>
+        <div class="form-row">
+          <div class="form-group"><label>Marque *</label><input id="f-marque" placeholder="Samsung, Apple…"></div>
+          <div class="form-group"><label>Modèle *</label><input id="f-modele" placeholder="Galaxy S21…"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Numéro de série</label><input id="f-serie" placeholder="SN-XXXXXX"></div>
+          <div class="form-group"><label>État initial</label>
+            <select id="f-etat">
+              <option>Bon état apparent</option>
+              <option>Rayures</option>
+              <option>Écran fissuré</option>
+              <option>Dommages visibles</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group"><label>Problème signalé *</label><textarea id="f-probleme" placeholder="Décrire le problème du client…"></textarea></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-primary" onclick="createSAV()">Créer la fiche SAV</button>
+        <button class="btn" onclick="resetForm()">Réinitialiser</button>
+      </div>
+    </div>
+
+    <!-- LISTE SAV -->
+    <div class="page" id="page-list">
+      <div class="page-title">Liste des SAV</div>
+      <div class="search-row">
+        <input id="search-input" placeholder="Rechercher par nom, modèle, N° SAV…" oninput="filterList()">
+        <select id="filter-status" onchange="filterList()">
+          <option value="">Tous les statuts</option>
+          <option>En attente</option>
+          <option>Diagnostic</option>
+          <option>Réparation</option>
+          <option>Terminé</option>
+          <option>Restitué</option>
+        </select>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <table>
+          <thead>
+            <tr><th>N° SAV</th><th>Client</th><th>Produit</th><th>Entrée</th><th>Statut</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="sav-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- DETAIL SAV -->
+    <div class="page" id="page-detail">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:1.5rem">
+        <button class="btn btn-sm" onclick="nav('list')">&#8592; Retour</button>
+        <div class="page-title" style="margin:0" id="detail-title">Détail SAV</div>
+      </div>
+      <div id="detail-content"></div>
+    </div>
+
+  </div>
+
+  <!-- OVERLAY IMPRESSION -->
+  <div id="print-overlay" onclick="overlayClick(event)">
+    <div id="print-modal"></div>
+  </div>
+</div>
+
+<script>
+var savs = [
+  {id:'SAV-001',nom:'Marie Martin',tel:'06 12 34 56 78',email:'marie@email.com',marque:'Apple',modele:'iPhone 13',serie:'SN-12345',etat:'Écran fissuré',probleme:'Écran cassé après chute, le tactile ne répond plus.',date:'2026-04-20',statut:'Réparation',history:[{d:'2026-04-20',t:'Entrée SAV enregistrée'},{d:'2026-04-21',t:'Diagnostic : écran LCD endommagé, remplacement nécessaire'},{d:'2026-04-23',t:'Pièce commandée'}],cout:'',pieces:'',resolution:'',dateSortie:''},
+  {id:'SAV-002',nom:'Paul Bernard',tel:'07 98 76 54 32',email:'paul@email.com',marque:'Samsung',modele:'Galaxy S22',serie:'SN-67890',etat:'Bon état apparent',probleme:'Ne charge plus, câble USB non reconnu.',date:'2026-04-22',statut:'Diagnostic',history:[{d:'2026-04-22',t:'Entrée SAV enregistrée'},{d:'2026-04-23',t:'En cours de diagnostic port USB'}],cout:'',pieces:'',resolution:'',dateSortie:''},
+  {id:'SAV-003',nom:'Sophie Leroy',tel:'06 55 44 33 22',email:'sophie@email.com',marque:'Huawei',modele:'P40 Pro',serie:'SN-11111',etat:'Rayures',probleme:'Batterie se décharge très rapidement.',date:'2026-04-18',statut:'Terminé',history:[{d:'2026-04-18',t:'Entrée SAV'},{d:'2026-04-19',t:'Diagnostic : batterie défectueuse'},{d:'2026-04-21',t:'Remplacement batterie effectué'},{d:'2026-04-22',t:'Tests OK, prêt pour restitution'}],cout:'45',pieces:'Batterie Huawei P40 Pro',resolution:'Remplacement de la batterie. Appareil fonctionnel.',dateSortie:''},
+  {id:'SAV-004',nom:'Luc Petit',tel:'06 77 88 99 00',email:'luc@email.com',marque:'Sony',modele:'Xperia 5',serie:'SN-22222',etat:'Bon état apparent',probleme:'Haut-parleur grésille.',date:'2026-04-15',statut:'Restitué',history:[{d:'2026-04-15',t:'Entrée SAV'},{d:'2026-04-16',t:'Diagnostic haut-parleur'},{d:'2026-04-17',t:'Remplacement haut-parleur'},{d:'2026-04-17',t:'Restitué au client'}],cout:'35',pieces:'Haut-parleur Sony Xperia 5',resolution:'Haut-parleur remplacé. Client satisfait.',dateSortie:'2026-04-17'},
+];
+var counter = 5;
+var currentDetail = null;
+
+function doLogin() {
+  var u = document.getElementById('login-user').value;
+  var p = document.getElementById('login-pass').value;
+  if (u === 'admin' && p === '1234') {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    nav('dashboard');
+  } else {
+    document.getElementById('login-err').style.display = 'block';
+  }
+}
+function logout() {
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+function nav(page) {
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+  document.querySelectorAll('.nav-item').forEach(function(n){n.classList.remove('active');});
+  document.getElementById('page-'+page).classList.add('active');
+  var ni = document.getElementById('nav-'+page);
+  if (ni) ni.classList.add('active');
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'list') renderList();
+  if (page === 'detail' && currentDetail) renderDetail();
+  if (page === 'new') { document.getElementById('f-date').value = new Date().toISOString().split('T')[0]; }
+}
+function statusBadge(s) {
+  var m = {'En attente':'badge-wait','Diagnostic':'badge-diag','Réparation':'badge-repair','Terminé':'badge-done','Restitué':'badge-returned'};
+  return '<span class="badge '+(m[s]||'badge-wait')+'">'+s+'</span>';
+}
+function renderDashboard() {
+  var total=savs.length, wait=savs.filter(function(s){return s.statut==='En attente';}).length;
+  var active=savs.filter(function(s){return s.statut==='Diagnostic'||s.statut==='Réparation';}).length;
+  var done=savs.filter(function(s){return s.statut==='Terminé';}).length;
+  document.getElementById('stats-grid').innerHTML =
+    '<div class="stat-card"><div class="stat-label">Total SAV</div><div class="stat-value blue">'+total+'</div></div>'+
+    '<div class="stat-card"><div class="stat-label">En attente</div><div class="stat-value amber">'+wait+'</div></div>'+
+    '<div class="stat-card"><div class="stat-label">En cours</div><div class="stat-value blue">'+active+'</div></div>'+
+    '<div class="stat-card"><div class="stat-label">Terminés</div><div class="stat-value green">'+done+'</div></div>';
+  var rec = savs.slice().reverse().slice(0,5);
+  document.getElementById('recent-list').innerHTML = rec.map(function(s){
+    return '<div class="recent-item"><div><div style="font-weight:600">'+s.nom+'</div><div style="font-size:12px;color:#777">'+s.marque+' '+s.modele+' — '+s.id+'</div></div>'+
+      '<div style="display:flex;align-items:center;gap:8px">'+statusBadge(s.statut)+' <span class="action-link" onclick="openDetail(\''+s.id+'\')">Voir →</span></div></div>';
+  }).join('');
+}
+function renderList(data) {
+  var arr = data || savs;
+  if (!arr.length) { document.getElementById('sav-table').innerHTML='<tr><td colspan="6" style="text-align:center;padding:2rem;color:#777">Aucun SAV trouvé</td></tr>'; return; }
+  document.getElementById('sav-table').innerHTML = arr.map(function(s){
+    return '<tr>'+
+      '<td style="font-weight:600;color:#378ADD;cursor:pointer" onclick="openDetail(\''+s.id+'\')">'+s.id+'</td>'+
+      '<td>'+s.nom+'</td><td>'+s.marque+' '+s.modele+'</td><td>'+s.date+'</td>'+
+      '<td>'+statusBadge(s.statut)+'</td>'+
+      '<td><div style="display:flex;gap:4px;flex-wrap:wrap">'+
+        '<button class="btn btn-sm" onclick="openDetail(\''+s.id+'\')">Détail</button>'+
+        '<button class="btn btn-sm btn-print-in" onclick="printEntree(\''+s.id+'\')">Bon entrée</button>'+
+        (s.statut==='Restitué'?'<button class="btn btn-sm btn-print-out" onclick="printSortie(\''+s.id+'\')">Bon sortie</button>':'')+
+      '</div></td></tr>';
+  }).join('');
+}
+function filterList() {
+  var q = document.getElementById('search-input').value.toLowerCase();
+  var st = document.getElementById('filter-status').value;
+  renderList(savs.filter(function(s){
+    var m = !q || s.nom.toLowerCase().indexOf(q)>=0 || s.id.toLowerCase().indexOf(q)>=0 || s.modele.toLowerCase().indexOf(q)>=0 || s.marque.toLowerCase().indexOf(q)>=0;
+    return m && (!st || s.statut===st);
+  }));
+}
+function openDetail(id) {
+  currentDetail = savs.find(function(s){return s.id===id;});
+  nav('detail');
+}
+function renderDetail() {
+  var s = currentDetail;
+  if (!s) return;
+  document.getElementById('detail-title').textContent = s.id + ' — ' + s.nom;
+  var isClosed = s.statut === 'Restitué';
+  document.getElementById('detail-content').innerHTML =
+    '<div class="tab-bar">'+
+      '<div class="tab active" id="tab-info" onclick="showTab(\'info\')">Informations</div>'+
+      '<div class="tab" id="tab-suivi" onclick="showTab(\'suivi\')">Suivi & historique</div>'+
+      (!isClosed?'<div class="tab" id="tab-close" onclick="showTab(\'close\')">Clôture SAV</div>':'')+
+    '</div>'+
+    '<div id="tabcontent-info">'+
+      '<div class="card"><div class="card-header">Client</div>'+
+        '<div class="detail-grid">'+
+          '<div class="detail-field"><span class="fl">Nom</span><span class="fv">'+s.nom+'</span></div>'+
+          '<div class="detail-field"><span class="fl">Téléphone</span><span class="fv">'+s.tel+'</span></div>'+
+          '<div class="detail-field"><span class="fl">Email</span><span class="fv">'+(s.email||'—')+'</span></div>'+
+          '<div class="detail-field"><span class="fl">Date d\'entrée</span><span class="fv">'+s.date+'</span></div>'+
+        '</div></div>'+
+      '<div class="card"><div class="card-header">Produit</div>'+
+        '<div class="detail-grid">'+
+          '<div class="detail-field"><span class="fl">Marque</span><span class="fv">'+s.marque+'</span></div>'+
+          '<div class="detail-field"><span class="fl">Modèle</span><span class="fv">'+s.modele+'</span></div>'+
+          '<div class="detail-field"><span class="fl">N° de série</span><span class="fv">'+(s.serie||'—')+'</span></div>'+
+          '<div class="detail-field"><span class="fl">État à l\'entrée</span><span class="fv">'+s.etat+'</span></div>'+
+        '</div>'+
+        '<div class="detail-field" style="margin-top:12px"><span class="fl">Problème signalé</span><span class="fv" style="margin-top:4px">'+s.probleme+'</span></div>'+
+      '</div>'+
+      (isClosed?
+        '<div class="card"><div class="card-header">Résolution</div>'+
+        '<div class="detail-grid">'+
+          '<div class="detail-field"><span class="fl">Résolution</span><span class="fv">'+s.resolution+'</span></div>'+
+          '<div class="detail-field"><span class="fl">Pièces changées</span><span class="fv">'+(s.pieces||'—')+'</span></div>'+
+          '<div class="detail-field"><span class="fl">Coût total</span><span class="fv">'+(s.cout?s.cout+' €':'—')+'</span></div>'+
+          '<div class="detail-field"><span class="fl">Date de sortie</span><span class="fv">'+(s.dateSortie||'—')+'</span></div>'+
+        '</div></div>':'')+
+      '<div class="card"><div class="card-header">Imprimer les bons</div>'+
+        '<div class="print-btns">'+
+          '<button class="btn btn-print-in" onclick="printEntree(\''+s.id+'\')">&#128438; Imprimer bon d\'entrée</button>'+
+          (isClosed?'<button class="btn btn-print-out" onclick="printSortie(\''+s.id+'\')">&#128438; Imprimer bon de sortie</button>':'<span style="font-size:12px;color:#777;align-self:center">Bon de sortie disponible après clôture</span>')+
+        '</div></div>'+
+    '</div>'+
+    '<div id="tabcontent-suivi" style="display:none">'+
+      '<div class="card"><div class="card-header">Statut actuel '+statusBadge(s.statut)+'</div>'+
+        (!isClosed?
+          '<div class="form-row" style="margin-bottom:8px">'+
+            '<div class="form-group"><label>Changer le statut</label><select id="new-status">'+
+              ['En attente','Diagnostic','Réparation','Terminé','Restitué'].map(function(st){return '<option'+(st===s.statut?' selected':'')+'>'+st+'</option>';}).join('')+
+            '</select></div>'+
+            '<div class="form-group"><label>Note technicien</label><input id="new-note" placeholder="Ajouter une note…"></div>'+
+          '</div><button class="btn btn-primary btn-sm" onclick="updateStatus()">Mettre à jour</button>':'')+
+      '</div>'+
+      '<div class="card"><div class="card-header">Historique des actions</div>'+
+        s.history.map(function(h){return '<div class="history-item"><div class="history-date">'+h.d+'</div><div>'+h.t+'</div></div>';}).join('')+
+      '</div>'+
+    '</div>'+
+    (!isClosed?
+      '<div id="tabcontent-close" style="display:none">'+
+        '<div class="card"><div class="card-header">Fiche de sortie SAV</div>'+
+          '<div class="form-group" style="margin-bottom:12px"><label>Résolution du problème *</label><textarea id="cl-resolution" placeholder="Décrire la résolution…">'+s.resolution+'</textarea></div>'+
+          '<div class="form-row">'+
+            '<div class="form-group"><label>Pièces changées</label><input id="cl-pieces" value="'+s.pieces+'" placeholder="ex: Écran LCD, batterie…"></div>'+
+            '<div class="form-group"><label>Coût total (€)</label><input id="cl-cout" type="number" value="'+s.cout+'" placeholder="0"></div>'+
+          '</div>'+
+          '<div class="form-group" style="margin-bottom:1rem"><label>Date de sortie</label><input type="date" id="cl-date" value="'+new Date().toISOString().split('T')[0]+'"></div>'+
+          '<button class="btn btn-primary" onclick="closeSAV()">Clôturer et marquer comme restitué</button>'+
+        '</div></div>':'');
+}
+function showTab(t) {
+  ['info','suivi','close'].forEach(function(x){
+    var tc=document.getElementById('tabcontent-'+x), tb=document.getElementById('tab-'+x);
+    if(tc) tc.style.display = x===t?'block':'none';
+    if(tb) tb.classList.toggle('active', x===t);
+  });
+}
+function updateStatus() {
+  var ns = document.getElementById('new-status').value;
+  var note = document.getElementById('new-note').value;
+  currentDetail.statut = ns;
+  currentDetail.history.push({d: new Date().toISOString().split('T')[0], t: 'Statut → '+ns+(note?' : '+note:'')});
+  renderDetail();
+}
+function closeSAV() {
+  var res = document.getElementById('cl-resolution').value;
+  if (!res) { alert('Merci de saisir la résolution.'); return; }
+  currentDetail.resolution = res;
+  currentDetail.pieces = document.getElementById('cl-pieces').value;
+  currentDetail.cout = document.getElementById('cl-cout').value;
+  currentDetail.dateSortie = document.getElementById('cl-date').value;
+  currentDetail.statut = 'Restitué';
+  currentDetail.history.push({d: new Date().toISOString().split('T')[0], t: 'SAV clôturé — restitué au client'});
+  renderDetail();
+}
+function createSAV() {
+  var nom=document.getElementById('f-nom').value.trim();
+  var marque=document.getElementById('f-marque').value.trim();
+  var modele=document.getElementById('f-modele').value.trim();
+  var probleme=document.getElementById('f-probleme').value.trim();
+  var date=document.getElementById('f-date').value;
+  if (!nom||!marque||!modele||!probleme||!date) { alert('Merci de remplir tous les champs obligatoires (*)'); return; }
+  var id = 'SAV-00'+counter++;
+  savs.push({id:id, nom:nom, tel:document.getElementById('f-tel').value, email:document.getElementById('f-email').value,
+    marque:marque, modele:modele, serie:document.getElementById('f-serie').value, etat:document.getElementById('f-etat').value,
+    probleme:probleme, date:date, statut:'En attente', history:[{d:date,t:'Fiche SAV créée'}], cout:'', pieces:'', resolution:'', dateSortie:''});
+  var n = document.getElementById('new-notif');
+  n.textContent = '✓ SAV créé avec succès : '+id+' — Imprimez le bon d\'entrée depuis la liste.';
+  n.style.display = 'block';
+  resetForm();
+  setTimeout(function(){ n.style.display='none'; }, 5000);
+}
+function resetForm() {
+  ['f-nom','f-tel','f-email','f-marque','f-modele','f-serie','f-probleme'].forEach(function(id){ document.getElementById(id).value=''; });
+  document.getElementById('f-etat').selectedIndex = 0;
+}
+
+/* ===== IMPRESSION ===== */
+function printEntree(id) {
+  var s = savs.find(function(x){return x.id===id;});
+  if (!s) return;
+  var html =
+    '<div class="pm-header">'+
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start">'+
+        '<div><div class="pm-logo">SAV Manager</div><div class="pm-type">Bon d\'entrée</div></div>'+
+        '<div style="text-align:right"><div style="font-size:20px;font-weight:700;color:#378ADD">'+s.id+'</div><div style="font-size:11px;color:#555">'+s.date+'</div></div>'+
+      '</div>'+
+    '</div>'+
+    '<div class="pm-body">'+
+      '<div class="pm-section">'+
+        '<div class="pm-section-title">Informations client</div>'+
+        '<div class="pm-grid">'+
+          '<div class="pm-field"><div class="pm-label">Nom</div><div class="pm-value">'+s.nom+'</div></div>'+
+          '<div class="pm-field"><div class="pm-label">Téléphone</div><div class="pm-value">'+(s.tel||'—')+'</div></div>'+
+          '<div class="pm-field"><div class="pm-label">Email</div><div class="pm-value">'+(s.email||'—')+'</div></div>'+
+          '<div class="pm-field"><div class="pm-label">Date d\'entrée</div><div class="pm-value">'+s.date+'</div></div>'+
+        '</div>'+
+      '</div>'+
+      '<div class="pm-section">'+
+        '<div class="pm-section-title">Produit déposé</div>'+
+        '<div class="pm-grid">'+
+          '<div class="pm-field"><div class="pm-label">Marque</div><div class="pm-value">'+s.marque+'</div></div>'+
+          '<div class="pm-field"><div class="pm-label">Modèle</div><div class="pm-value">'+s.modele+'</div></div>'+
+          '<div class="pm-field"><div class="pm-label">N° de série</div><div class="pm-value">'+(s.serie||'—')+'</div></div>'+
+          '<div class="pm-field"><div class="pm-label">État à l\'entrée</div><div class="pm-value">'+s.etat+'</div></div>'+
+        '</div>'+
+        '<div style="margin-top:10px"><div class="pm-label">Problème signalé</div>'+
+          '<div style="margin-top:4px;padding:8px;background:#f5f5f5;border-radius:4px;font-size:13px;border:1px solid #ddd">'+s.probleme+'</div>'+
+        '</div>'+
+      '</div>'+
+      '<div class="pm-section" style="display:flex;justify-content:space-between;gap:2rem;margin-top:2rem">'+
+        '<div><div class="pm-sig">Signature technicien</div></div>'+
+        '<div><div class="pm-sig">Signature client</div></div>'+
+      '</div>'+
+      '<div style="font-size:10px;color:#888;margin-top:1rem;text-align:center;border-top:1px dashed #ddd;padding-top:8px">'+
+        'Ce bon d\'entrée atteste du dépôt du produit pour réparation SAV. Conservez ce document.'+
+      '</div>'+
+    '</div>'+
+    '<div class="pm-actions">'+
+      '<button class="pm-btn pm-btn-primary" onclick="doPrint()">&#128438; Imprimer</button>'+
+      '<button class="pm-btn" onclick="closeOverlay()">Fermer</button>'+
+    '</div>';
+  showOverlay(html);
+}
+
+function printSortie(id) {
+  var s = savs.find(function(x){return x.id===id;});
+  if (!s || s.statut !== 'Restitué') { alert('Le bon de sortie est disponible uniquement après clôture du SAV.'); return; }
+  var html =
+    '<div class="pm-header" style="border-bottom:2px solid #854F0B">'+
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start">'+
+        '<div><div class="pm-logo">SAV Manager</div><div class="pm-type" style="color:#854F0B">Bon de sortie</div></div>'+
+        '<div style="text-align:right"><div style="font-size:20px;font-weight:700;color:#854F0B">'+s.id+'</div>'+
+          '<div style="font-size:11px;color:#555">'+(s.dateSortie||new Date().toISOString().split('T')[0])+'</div></div>'+
+      '</div>'+
+    '</div>'+
+    '<div class="pm-body">'+
+      '<div class="pm-section">'+
+        '<div class="pm-section-title">Informations client</div>'+
+        '<div class="pm-grid">'+
+          '<div class="pm-field"><div class="pm-label">Nom</div><div class="pm-value">'+s.nom+'</div></div>'+
+          '<div class="pm-field"><div class="pm-label">Téléphone</div><div class="pm-value">'+(s.tel||'—')+'</div></div>'+
+          '<div class="pm-field"><div class="pm-label">Date d\'entrée</div><div class="pm-value">'+s.date+'</div></div>'+
+          '<div class="pm-field"><div class="pm-label">Date de sortie</div><div class="pm-value">'+(s.dateSortie||'—')+'</div></div>'+
+        '</div>'+
+      '</div>'+
+      '<div class="pm-section">'+
+        '<div class="pm-section-title">Produit restitué</div>'+
+        '<div class="pm-grid">'+
+          '<div class="pm-field"><div class="pm-label">Marque</div><div class="pm-value">'+s.marque+'</div></div>'+
+          '<div class="pm-field"><div class="pm-label">Modèle</div><div class="pm-value">'+s.modele+'</div></div>'+
+          '<div class="pm-field"><div class="pm-label">N° de série</div><div class="pm-value">'+(s.serie||'—')+'</div></div>'+
+        '</div>'+
+      '</div>'+
+      '<div class="pm-section">'+
+        '<div class="pm-section-title">Résolution et facturation</div>'+
+        '<div style="margin-bottom:10px"><div class="pm-label">Résolution</div>'+
+          '<div style="margin-top:4px;padding:8px;background:#f5f5f5;border-radius:4px;font-size:13px;border:1px solid #ddd">'+s.resolution+'</div>'+
+        '</div>'+
+        (s.pieces?
+          '<table class="pm-table"><thead><tr><th>Pièces / Prestations</th><th style="width:100px;text-align:right">Montant</th></tr></thead>'+
+          '<tbody><tr><td>'+s.pieces+'</td><td style="text-align:right;font-weight:600">'+(s.cout?s.cout+' €':'—')+'</td></tr>'+
+          '<tr style="background:#f5f5f5"><td style="font-weight:700">Total TTC</td><td style="text-align:right;font-weight:700;font-size:15px">'+(s.cout?s.cout+' €':'—')+'</td></tr></tbody></table>':
+          '<div style="font-size:12px;color:#888;margin-top:4px">Aucune pièce remplacée — Intervention gratuite</div>')+
+      '</div>'+
+      '<div class="pm-section" style="display:flex;justify-content:space-between;gap:2rem;margin-top:2rem">'+
+        '<div><div class="pm-sig">Signature technicien</div></div>'+
+        '<div><div class="pm-sig">Signature client (bon pour reçu)</div></div>'+
+      '</div>'+
+      '<div style="font-size:10px;color:#888;margin-top:1rem;text-align:center;border-top:1px dashed #ddd;padding-top:8px">'+
+        'Ce bon de sortie atteste de la restitution du produit en bon état de fonctionnement. Merci de votre confiance.'+
+      '</div>'+
+    '</div>'+
+    '<div class="pm-actions">'+
+      '<button class="pm-btn pm-btn-primary" onclick="doPrint()">&#128438; Imprimer</button>'+
+      '<button class="pm-btn" onclick="closeOverlay()">Fermer</button>'+
+    '</div>';
+  showOverlay(html);
+}
+
+function showOverlay(html) {
+  document.getElementById('print-modal').innerHTML = html;
+  document.getElementById('print-overlay').classList.add('open');
+}
+function closeOverlay() {
+  document.getElementById('print-overlay').classList.remove('open');
+}
+function overlayClick(e) {
+  if (e.target === document.getElementById('print-overlay')) closeOverlay();
+}
+function doPrint() {
+  var modal = document.getElementById('print-modal');
+  var w = window.open('', '_blank', 'width=720,height=900');
+  w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Impression SAV</title><style>'+
+    'body{font-family:Arial,sans-serif;font-size:13px;color:#111;margin:0;padding:24px}'+
+    '.pm-header{padding:1.5rem 1.5rem 1rem;border-bottom:2px solid #111}'+
+    '.pm-logo{font-size:20px;font-weight:700}.pm-type{font-size:11px;text-transform:uppercase;letter-spacing:2px;color:#555;margin-top:2px}'+
+    '.pm-body{padding:1rem 1.5rem}.pm-section{margin-bottom:1.2rem}'+
+    '.pm-section-title{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:#555;border-bottom:1px solid #ddd;padding-bottom:4px;margin-bottom:10px;font-weight:700}'+
+    '.pm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px}'+
+    '.pm-field{display:flex;flex-direction:column}.pm-label{font-size:10px;color:#777;font-weight:700;text-transform:uppercase;letter-spacing:0.5px}'+
+    '.pm-value{font-size:13px;font-weight:600;margin-top:1px}'+
+    '.pm-sig{border-top:1px solid #111;width:180px;padding-top:6px;font-size:10px;color:#555;text-align:center;margin-top:2.5rem}'+
+    '.pm-actions{display:none}'+
+    '.pm-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}'+
+    '.pm-table th{background:#f5f5f5;padding:7px 10px;text-align:left;font-weight:700;border:1px solid #ddd}'+
+    '.pm-table td{padding:7px 10px;border:1px solid #ddd}'+
+    '@media print{body{padding:0}.pm-actions{display:none}}'+
+  '</style></head><body>'+modal.innerHTML+'</body></html>');
+  w.document.close();
+  setTimeout(function(){ w.print(); }, 400);
+}
+</script>
+</body>
+</html>
